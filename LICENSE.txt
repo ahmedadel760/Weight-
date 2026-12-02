@@ -1,0 +1,9 @@
+Copyright (c) 2026 م/ احمد عادل القبلاوي (Ahmed Adel). All rights reserved.
+
+This software, including its source code, design, calculations and data,
+is proprietary. No permission is granted to copy, modify, publish,
+distribute, sublicense or reverse engineer it, in whole or in part,
+without prior written permission from the copyright holder.
+
+جميع الحقوق محفوظة. يحظر النسخ أو التعديل أو النشر أو إعادة التوزيع أو الهندسة العكسية
+بدون إذن كتابي مسبق من المالك.
