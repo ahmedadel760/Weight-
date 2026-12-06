@@ -1819,6 +1819,10 @@ function calcStats(_0x38159e, _0x511e3b) {
     var _0x1ae1d6 = calcStats(_0x1a6ef6.counts, 0);
     var _0x41592d = _0x572faa(_0x3ba9a5, _0x1ae1d6);
     _0x1a6ef6.counts[_0x3ba9a5] = (_0x1a6ef6.counts[_0x3ba9a5] || 0) + 1;
+    try {
+      var _0xpen9 = _0x1a6ef6.pens[_0x37eb50()];
+      if (_0xpen9) { var _0xtd9 = _0x4e8922(); if (!_0xpen9.date) { _0xpen9.date = _0xtd9; } _0xpen9.dateL = _0xtd9; }
+    } catch (_0xed9) {}
     _0x1a6ef6.hist.push(_0x3ba9a5);
     if (_0x1a6ef6.hist.length > 5000) {
       _0x1a6ef6.hist.shift();
@@ -3164,6 +3168,16 @@ function calcStats(_0x38159e, _0x511e3b) {
     _0x19a838 = _0x19a838 || new Date();
     return _0x19a838.getFullYear() + "-" + _0xc835f8(_0x19a838.getMonth() + 1) + "-" + _0xc835f8(_0x19a838.getDate());
   }
+  function _0xpdate(_0xlist) {
+    var best = null;
+    (_0xlist || []).forEach(function (_0xpk) {
+      var _0xpen = _0x1a6ef6.pens && _0x1a6ef6.pens[_0xpk];
+      if (!_0xpen || !_0xpen.counts || !Object.keys(_0xpen.counts).length) { return; }
+      var _0xpd = _0xpen.dateL || _0xpen.date;
+      if (_0xpd && (!best || _0xpd > best)) { best = _0xpd; }
+    });
+    return best || _0x4e8922();
+  }
   function _0x36f365() {
     var _0x3200d7 = new Date();
     return _0x4e8922(_0x3200d7) + "_" + _0xc835f8(_0x3200d7.getHours()) + "-" + _0xc835f8(_0x3200d7.getMinutes());
@@ -3858,7 +3872,7 @@ function calcStats(_0x38159e, _0x511e3b) {
     var _0x2ec20b = _0x132ba9();
     var _0x351668 = _0x2ec20b.s;
     var _0x2dde35 = "";
-    _0x2dde35 += "<h1>تقرير عينة الوزن</h1><div class=\"rmeta\">" + _0x5e1cf3(_0x25acd0()) + " &nbsp;|&nbsp; " + _0x4e8922(_0x86f78d) + " " + _0xc835f8(_0x86f78d.getHours()) + ":" + _0xc835f8(_0x86f78d.getMinutes()) + "</div>";
+    _0x2dde35 += "<h1>تقرير عينة الوزن</h1><div class=\"rmeta\">" + _0x5e1cf3(_0x25acd0()) + " &nbsp;|&nbsp; " + _0xpdate(_0xacac5e()) + "</div>";
     _0x2dde35 += "<div class=\"rk\"><div><b>" + _0x351668.n + "</b><span>" + (_0x2ec20b.pv ? "من " + _0x450d99() + " مطلوب" : "طائر في العينة") + "</span></div><div><b>" + _0x2937f8(_0x351668.avg, 0) + "</b><span>المتوسط (جم)</span></div><div><b>" + (_0x351668.uni === null ? "-" : _0x2937f8(_0x351668.uni, 0) + "٪") + "</b><span>التجانس ±١٠٪</span></div><div><b>" + (_0x351668.cv === null ? "-" : _0x2937f8(_0x351668.cv, 1) + "٪") + "</b><span>م.الاختلاف</span></div></div>";
     if (!_0x2ec20b.pv) {
       _0x2dde35 += _0xd4dfdc(_0x2ec20b.trows || _0x2ec20b.rows);
@@ -4720,7 +4734,7 @@ function calcStats(_0x38159e, _0x511e3b) {
       var _0x5dd1f1 = _0xa1f281 ? _0x2b923a.avg - _0x4e0e21 : null;
       var _0x9f3b1c = _0xa1f281 && _0x4e0e21 ? _0x5dd1f1 / _0x4e0e21 * 100 : null;
       var _0x2c5e44 = _0xa1f281 ? _0x4e0e21 : _0x2f7a1c <= 0 ? "—" : _0x4e0e21 == null ? "—" : _0x4e0e21;
-      _0x248f30.push([_0x21f70e, _0x11d0d8, _0x5498a7, _0x31c0d5, _0x2b923a.n, _0x3b0c76(_0x2b923a.avg), _0x2c5e44, _0xa1f281 ? _0x3b0c76(_0x5dd1f1) : null, _0xa1f281 ? _0x3b0c76(_0x9f3b1c) : null, (_0x2b923a.uni === null ? "—" : _0x3b0c76(_0x2b923a.uni)), (_0x2b923a.cv === null ? "—" : _0x3b0c76(_0x2b923a.cv)), _0x241421[0], _0x241421[1], _0x3648d4 || ""]);
+      _0x248f30.push([_0x21f70e, _0x11d0d8, _0xpdate(arguments[8]), _0x31c0d5, _0x2b923a.n, _0x3b0c76(_0x2b923a.avg), _0x2c5e44, _0xa1f281 ? _0x3b0c76(_0x5dd1f1) : null, _0xa1f281 ? _0x3b0c76(_0x9f3b1c) : null, (_0x2b923a.uni === null ? "—" : _0x3b0c76(_0x2b923a.uni)), (_0x2b923a.cv === null ? "—" : _0x3b0c76(_0x2b923a.cv)), _0x241421[0], _0x241421[1], _0x3648d4 || ""]);
       _0x49ddf6.push(_0x1cbbc9 ? 3 : 0);
     }
     var _0x1dde06 = [];
@@ -4738,7 +4752,7 @@ function calcStats(_0x38159e, _0x511e3b) {
           return;
         }
         _0xfbb7cf = true;
-        _0xf66569(_0x26bfe8(_0x2dff4f), "ح" + (_0x3c7eb2 + 1), _0x11b976, _0x5eb805.counts, _0x8948f([_0x3aec2f]), _0x5eb805.note, false, _0x2dff4f);
+        _0xf66569(_0x26bfe8(_0x2dff4f), "ح" + (_0x3c7eb2 + 1), _0x11b976, _0x5eb805.counts, _0x8948f([_0x3aec2f]), _0x5eb805.note, false, _0x2dff4f, [_0x3aec2f]);
         var _0x3979d3 = _0x5eb805.hist && _0x5eb805.hist.length === _0x300222 ? _0x5eb805.hist : null;
         var _0x557763 = [];
         if (_0x3979d3) {
@@ -4755,12 +4769,12 @@ function calcStats(_0x38159e, _0x511e3b) {
           });
         }
         _0x557763.forEach(function (_0x591ed1) {
-          _0x4491ea.push([_0x26bfe8(_0x2dff4f), "ح" + (_0x3c7eb2 + 1), _0x5498a7, _0x11b976, _0x591ed1[0], _0x591ed1[1]]);
+          _0x4491ea.push([_0x26bfe8(_0x2dff4f), "ح" + (_0x3c7eb2 + 1), _0xpdate([_0x3aec2f]), _0x11b976, _0x591ed1[0], _0x591ed1[1]]);
           _0x4f1a1a.push(0);
         });
       });
       if (_0xfbb7cf) {
-        _0xf66569(_0x26bfe8(_0x2dff4f), "إجمالي العنبر", _0x11b976, _0x219aca(_0xee56c1), _0x8948f(_0xee56c1), "", true, _0x2dff4f);
+        _0xf66569(_0x26bfe8(_0x2dff4f), "إجمالي العنبر", _0x11b976, _0x219aca(_0xee56c1), _0x8948f(_0xee56c1), "", true, _0x2dff4f, _0xee56c1);
       }
       if (_0x2dff4f <= 5) {
         _0x1dde06 = _0x1dde06.concat(_0xee56c1);
@@ -4769,10 +4783,10 @@ function calcStats(_0x38159e, _0x511e3b) {
       }
     }
     if (_0x1b7296(_0x1dde06)) {
-      _0xf66569("عام إناث", "", null, _0x219aca(_0x1dde06), _0x8948f(_0x1dde06), "", true, -1);
+      _0xf66569("عام إناث", "", null, _0x219aca(_0x1dde06), _0x8948f(_0x1dde06), "", true, -1, _0x1dde06);
     }
     if (_0x1b7296(_0x524c7a)) {
-      _0xf66569("عام ذكور", "", null, _0x219aca(_0x524c7a), _0x8948f(_0x524c7a), "", true, -2);
+      _0xf66569("عام ذكور", "", null, _0x219aca(_0x524c7a), _0x8948f(_0x524c7a), "", true, -2, _0x524c7a);
     }
     var _0x47b09b = _0x1dde06.concat(_0x524c7a);
     _0xf66569("عام المحطة", "", null, _0x219aca(_0x47b09b), _0x8948f(_0x47b09b), "", true, 0, _0x47b09b);
@@ -4886,7 +4900,7 @@ function calcStats(_0x38159e, _0x511e3b) {
   }
   function _0x37691f() {
     var _0x5ebe43 = new Date();
-    var _0x1b05b8 = ["*نتيجة وزن العنبر*", _0x5d0cec(_0x4e8922(_0x5ebe43)), ""];
+    var _0x1b05b8 = ["*نتيجة وزن العنبر*", _0x5d0cec(_0xpdate(_0xacac5e())), ""];
     var _0x1b4f48 = _0xacac5e();
     var _0xd23705;
     if (!_0x1b7296(_0x1b4f48)) {
