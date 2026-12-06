@@ -1776,21 +1776,25 @@ function calcStats(_0x38159e, _0x511e3b) {
     }, 1800);
   }
   var _0x3409bc;
+  function _0xwhy9(_0x44b70f) {
+    var _0xw9 = _0x1a6ef6.settings;
+    var _0xstep = _0xw9.step > 0 ? _0xw9.step : 1;
+    var _0xlo = Math.floor((_0x44b70f - _0xw9.min) / _0xstep) * _0xstep + _0xw9.min;
+    var _0xhi = _0xlo + _0xstep;
+    if (_0xlo < _0xw9.min) { _0xlo = _0xw9.min; }
+    if (_0xhi > _0xw9.max) { _0xhi = _0xw9.max; }
+    if (_0x44b70f < _0xw9.min) {
+      return "أقل من أقل وزن في الجدول (" + _0xw9.min + " جم)، وأقل وزن مسموح " + _0xw9.min + " جم";
+    }
+    if (_0x44b70f > _0xw9.max) {
+      return "أعلى من أعلى وزن في الجدول (" + _0xw9.max + " جم)، وأعلى وزن مسموح " + _0xw9.max + " جم";
+    }
+    return "مش على خطوة الجدول (" + _0xstep + " جم): المسموح " + _0xlo + " أو " + _0xhi + " جم (من " + _0xw9.min + " لـ " + _0xw9.max + " بخطوة " + _0xstep + ")";
+  }
   function _0x48adc3(_0x44b70f) {
-    try {
-      var _0xs9 = _0x1a6ef6.settings;
-      if (_0xs9 && _0xs9.step > 0 && _0x44b70f >= _0xs9.min && _0x44b70f <= _0xs9.max) {
-        var _0xr9 = Math.round((_0x44b70f - _0xs9.min) / _0xs9.step) * _0xs9.step + _0xs9.min;
-        if (_0xr9 >= _0xs9.min && _0xr9 <= _0xs9.max && _0xr9 > 0) {
-          _0x4ca8d9(_0xr9);
-          _0x5a0dbe("سُجّل " + _0x44b70f + " → " + _0xr9);
-          return;
-        }
-      }
-    } catch (_0xe9r) {}
     _0x3eef3d(_0x44b70f, "خارج الجدول - ما اتسجلش", "bad");
     var _0x2add71 = _0x19813e("alert");
-    _0x2add71.textContent = "⛔ الوزن " + _0x44b70f + " ما اتسجلش — خارج الجدول (" + _0x1a6ef6.settings.min + " إلى " + _0x1a6ef6.settings.max + " بخطوة " + _0x1a6ef6.settings.step + "). اضغط هنا للإغلاق";
+    _0x2add71.textContent = "⛔ الوزن " + _0x44b70f + " ما اتسجلش — " + _0xwhy9(_0x44b70f) + ". اضغط هنا للإغلاق";
     _0x2add71.style.display = "block";
     _0x2add71.onclick = function () {
       _0x2add71.style.display = "none";
@@ -1798,7 +1802,7 @@ function calcStats(_0x38159e, _0x511e3b) {
     try {
       var _0xae = document.getElementById("addErr");
       if (_0xae) {
-        _0xae.textContent = "⛔ " + _0x44b70f + " ما اتسجلش: خارج الجدول (" + _0x1a6ef6.settings.min + " إلى " + _0x1a6ef6.settings.max + " خطوة " + _0x1a6ef6.settings.step + ")";
+        _0xae.textContent = "⛔ " + _0x44b70f + " ما اتسجلش — " + _0xwhy9(_0x44b70f);
         _0xae.style.display = "block";
       }
     } catch (_0xe9) {}
@@ -2396,7 +2400,7 @@ function calcStats(_0x38159e, _0x511e3b) {
     var _0xrawIn = String(_0x19813e("iAdd").value == null ? "" : _0x19813e("iAdd").value).trim();
     var _0xnumIn = _0xrawIn.replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/[\u064B-\u065F\u0670\u0640\s]/g, "");
     var _0xerrBox = document.getElementById("addErr");
-    function _0xaddFail(m) { if (_0xerrBox) { _0xerrBox.textContent = m; } return; }
+    function _0xaddFail(m) { if (_0xerrBox) { _0xerrBox.textContent = m; _0xerrBox.style.display = "block"; } return; }
     if (!_0xnumIn) { return _0xaddFail("اكتب الوزن الأول"); }
     if (!/^-?\d+(\.\d+)?$/.test(_0xnumIn)) { return _0xaddFail("الوزن لازم يكون رقم بالجرام، مثال: 820"); }
     if (_0xnumIn.charAt(0) === "-") { return _0xaddFail("الوزن مينفعش يكون بالسالب"); }
@@ -2411,16 +2415,6 @@ function calcStats(_0x38159e, _0x511e3b) {
       _0x4cff57("mAdd");
       _0x3ba5b9(_0xdc886a);
       return;
-    }
-    var _0xst9 = _0x1a6ef6.settings;
-    if (_0xst9 && _0xst9.step > 0 && _0xdc886a >= _0xst9.min && _0xdc886a <= _0xst9.max) {
-      var _0xrd9 = Math.round((_0xdc886a - _0xst9.min) / _0xst9.step) * _0xst9.step + _0xst9.min;
-      if (_0xrd9 >= _0xst9.min && _0xrd9 <= _0xst9.max && _0xrd9 > 0) {
-        _0x4ca8d9(_0xrd9);
-        _0x4cff57("mAdd");
-        _0x5a0dbe("سُجّل " + _0xdc886a + " → " + _0xrd9);
-        return;
-      }
     }
     _0x48adc3(_0xdc886a);
   };
@@ -2578,7 +2572,14 @@ function calcStats(_0x38159e, _0x511e3b) {
     var _0x7b8b23 = _0x219aca(_0x3d2e17);
     var _0x192e52 = _0xmixS(calcStats(_0x7b8b23, 0), _0x3d2e17);
     var _0x387e12 = Object.keys(_0x7b8b23).map(Number);
-    return [_0xc50652, _0x176fd6, _0x426905, _0x192e52.n, _0x8948f(_0x3d2e17), _0x192e52.n ? _0x3b0c76(_0x192e52.avg) : "", _0x192e52.n && _0x192e52.cv !== null ? _0x3b0c76(_0x192e52.cv) : (_0x192e52.n ? "—" : ""), _0x192e52.n && _0x192e52.uni !== null ? _0x3b0c76(_0x192e52.uni) : (_0x192e52.n ? "—" : ""), _0x387e12.length ? Math.min.apply(null, _0x387e12) : "", _0x387e12.length ? Math.max.apply(null, _0x387e12) : "", _0x56c739 || ""];
+    var _0xhs9 = {};
+    (_0x3d2e17 || []).forEach(function (_0xpk9) { _0xhs9[parseInt(String(_0xpk9).split("-")[0], 10)] = 1; });
+    var _0xhk9 = Object.keys(_0xhs9).map(Number).filter(function (_0xv9) { return _0xv9 > 0; }).sort(function (_0xa9, _0xb9) { return _0xa9 - _0xb9; });
+    var _0xstd9 = null;
+    if (_0xhk9.length === 1) { _0xstd9 = _0x4d9d2f(_0xhk9[0]); }
+    else if (_0xhk9.length === 5 && _0xhk9[0] === 1 && _0xhk9[4] === 5) { _0xstd9 = _0x1ce4a8([1, 2, 3, 4, 5], false); }
+    if (typeof _0xstd9 !== "number" || !_0x192e52.avg) { _0xstd9 = null; }
+    return [_0xc50652, _0x176fd6, _0x426905, _0xpdate(_0x3d2e17), _0x192e52.n, _0x8948f(_0x3d2e17), _0x192e52.n ? _0x3b0c76(_0x192e52.avg) : "", _0xstd9 === null ? "—" : _0x3b0c76(_0xstd9), _0xstd9 === null ? "" : _0x3b0c76((_0x192e52.avg - _0xstd9) / _0xstd9 * 100), _0x192e52.n && _0x192e52.cv !== null ? _0x3b0c76(_0x192e52.cv) : (_0x192e52.n ? "—" : ""), _0x192e52.n && _0x192e52.uni !== null ? _0x3b0c76(_0x192e52.uni) : (_0x192e52.n ? "—" : ""), _0x387e12.length ? Math.min.apply(null, _0x387e12) : "", _0x387e12.length ? Math.max.apply(null, _0x387e12) : "", _0x56c739 || ""];
   }
   function _0x52a628() {
     var _0x19afcc = [];
@@ -2592,7 +2593,7 @@ function calcStats(_0x38159e, _0x511e3b) {
     _0x19afcc.push(["جدول الأوزان", _0x1a6ef6.settings.min + " إلى " + _0x1a6ef6.settings.max + " خطوة " + _0x1a6ef6.settings.step]);
     _0x19afcc.push([]);
     _0x19afcc.push(["الملخص (الأرقام محسوبة من الأوزان المسجلة مباشرة وليس من متوسطات المتوسطات)"]);
-    _0x19afcc.push(["المستوى", "العنبر", "الحجازة", "العدد", "العدد المستهدف", "متوسط الوزن", "معامل الاختلاف %", "التجانس ±10% %", "أقل وزن", "أعلى وزن", "ملاحظة"]);
+    _0x19afcc.push(["المستوى", "العنبر", "الحجازة", "تاريخ العينة", "العدد", "العدد المستهدف", "متوسط الوزن", "الوزن القياسي (جم)", "الفرق %", "معامل الاختلاف %", "التجانس ±10% %", "أقل وزن", "أعلى وزن", "ملاحظة"]);
     var _0x1cc983;
     var _0x4396ef;
     for (_0x1cc983 = 1; _0x1cc983 <= 6; _0x1cc983++) {
