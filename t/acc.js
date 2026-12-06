@@ -1,0 +1,21 @@
+const {launch}=require('./cdp.js');const seed=require('./seed2.js');
+(async()=>{
+ const b=await launch(9461,390,844,2);
+ const st=JSON.stringify(seed());
+ await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(!sessionStorage.s){localStorage.setItem('weighrec.v1',${JSON.stringify(st)});sessionStorage.s=1}`});
+ await b.send('Page.navigate',{url:'http://127.0.0.1:8101/index.html?dk=6'});await b.sleep(2600);
+ await b.ev(`document.getElementById('bMore').click()`);await b.sleep(700);
+ const vis=async()=>await b.ev(`[...document.querySelectorAll('#moreBody button')].filter(x=>x.offsetParent).length`);
+ console.log('sections:',await b.ev(`JSON.stringify([...document.querySelectorAll('#moreBody .sec')].map(s=>[s.querySelector('.gh').textContent.trim(),s.className,s.querySelectorAll('button').length]))`));
+ console.log('visible at open:',await vis());
+ await b.shot('shots/v1811_more_closed.png');
+ console.log('headers:',await b.ev(`JSON.stringify([...document.querySelectorAll('#moreBody .gh')].map(h=>h.textContent.trim()))`));
+ await b.ev(`document.querySelectorAll('#moreBody .gh')[0].click()`);await b.sleep(500);
+ console.log('visible after open first:',await vis());
+ await b.shot('shots/v1811_more_open1.png');
+ await b.ev(`document.querySelectorAll('#moreBody .gh')[0].click()`);await b.sleep(400);
+ console.log('visible after close:',await vis());
+ await b.ev(`document.querySelectorAll('#moreBody .gh')[1].click()`);await b.sleep(400);
+ console.log('visible after open second:',await vis(), await b.ev(`JSON.stringify([...document.querySelectorAll('#moreBody button')].filter(x=>x.offsetParent).map(x=>x.textContent.trim().slice(0,26)))`));
+ b.close();
+})();

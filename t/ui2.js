@@ -1,0 +1,11 @@
+const {launch}=require('./cdp.js');const seed=require('./seed.js');
+(async()=>{const b=await launch(9365,390,844,2);
+const st=JSON.stringify(seed());
+await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(!sessionStorage.s){localStorage.setItem('weighrec.v1',${JSON.stringify(st)});sessionStorage.s=1}`});
+await b.send('Page.navigate',{url:'http://127.0.0.1:8099/index.html'});await b.sleep(2500);
+await b.ev(`document.getElementById('bV5').click()`);await b.sleep(800);
+console.log('VISIBLE',await b.ev(`JSON.stringify([...document.querySelectorAll('.show,[style*="display: block"],[style*="display:block"]')].map(e=>(e.id||e.className)))`));
+console.log('MENU',await b.ev(`(function(){var m=document.querySelector('#v5m,#mTools,#tools,.tmenu');return m?m.id+' :: '+m.textContent.trim().slice(0,300):'none'})()`));
+console.log('ALLTXT',await b.ev(`(function(){var out=[];document.querySelectorAll('div,section').forEach(function(e){if(e.offsetParent&&e.children.length>3&&e.textContent.length<400&&/أدوات/.test(e.textContent))out.push(e.id+'|'+e.className+'|'+e.textContent.trim().slice(0,200))});return out.slice(0,6).join('\\n---\\n')})()`));
+await b.shot('shots/tools_menu_before.png');
+b.close();})();

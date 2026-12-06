@@ -1,0 +1,12 @@
+const {launch}=require('./cdp.js');const seed=require('./seed2.js');
+(async()=>{const b=await launch(9461,794,1123,1);
+await b.send('Emulation.setDeviceMetricsOverride',{width:794,height:1123,deviceScaleFactor:1,mobile:false});
+const st=JSON.stringify(seed());
+await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(!sessionStorage.s){localStorage.setItem('weighrec.v1',${JSON.stringify(st)});sessionStorage.s=1}`});
+await b.send('Page.navigate',{url:'http://127.0.0.1:8099/index.html'});await b.sleep(1800);
+await b.ev(`document.getElementById('bMore').click()`);await b.sleep(300);
+await b.ev(`[...document.querySelectorAll('#moreBody button')].find(x=>x.dataset.m==='report').click()`);await b.sleep(900);
+await b.send('Emulation.setEmulatedMedia',{media:'print'});await b.sleep(400);
+console.log(await b.ev(`(function(){var px=4.29;var p=document.querySelector('#rep .rpage'),f=document.querySelector('#rep .rfrm'),r=document.getElementById('rep');
+return JSON.stringify({repH:Math.round(r.getBoundingClientRect().height/px),pageH:Math.round(p.getBoundingClientRect().height/px),frmH:Math.round(f.getBoundingClientRect().height/px),docH:Math.round(document.documentElement.scrollHeight/px),bodyH:Math.round(document.body.scrollHeight/px),pMin:getComputedStyle(p).minHeight})})()`));
+b.close();})();

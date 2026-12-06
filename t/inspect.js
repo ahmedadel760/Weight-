@@ -1,0 +1,10 @@
+const {launch}=require('./cdp.js');const seed=require('./seed.js');
+(async()=>{const b=await launch(9363,794,1123,2);
+await b.send('Emulation.setDeviceMetricsOverride',{width:794,height:1123,deviceScaleFactor:2,mobile:false});
+const st=JSON.stringify(seed());
+await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(!sessionStorage.s){localStorage.setItem('weighrec.v1',${JSON.stringify(st)});sessionStorage.s=1}`});
+await b.send('Page.navigate',{url:'http://127.0.0.1:8099/index.html'});await b.sleep(2500);
+await b.ev(`document.getElementById('bMore').click()`);await b.sleep(400);
+await b.ev(`[...document.querySelectorAll('#moreBody button')].find(x=>x.dataset.m==='report').click()`);await b.sleep(1200);
+console.log(await b.ev(`(function(){var t=document.querySelector('#rep .tbl.stn');var r=t.rows[0];var h=document.querySelectorAll('#rep .tbl.fm')[0].rows[0];return JSON.stringify({cells:[...r.cells].map(c=>[c.colSpan,c.textContent.trim()]),head:[...h.cells].map(c=>c.textContent.trim()),wid:[...h.cells].map(c=>c.getBoundingClientRect().width|0),wid2:[...r.cells].map(c=>c.getBoundingClientRect().width|0)})})()`));
+b.close();})();

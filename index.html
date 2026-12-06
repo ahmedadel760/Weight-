@@ -5192,6 +5192,7 @@ function calcStats(_0x38159e, _0x511e3b) {
   })();
   _0x19813e("bMore").onclick = function () {
     _0x5ab530();
+    window.__menuFold();
     _0x4c9a7a("mMore");
   };
   _0x19813e("moreClose").onclick = function () {
@@ -5385,15 +5386,60 @@ function calcStats(_0x38159e, _0x511e3b) {
   #rep .rfrm{margin:0.8mm!important;padding:1.6mm 1.6mm 1.4mm!important}
 }
 /* قائمة المزيد: أقسام ظاهرة كلها، مفيش طي */
-.mlist .gh{cursor:default!important}
-.mlist .gh:after{content:''!important}
-.mlist .sec,.mlist .sec.cl{display:block!important}
+
+
+
 #mMore .box{max-height:90vh}
 </style>
 <script>
 /* v18.11: اتشال قسم أدوات خلاص - مقارنة القطعان راحت تحت التقارير، وإعدادات التنبيه تحت الإعدادات جوه المزيد */
 (function () {
   var moved = { cmp: null, set: null };
+  function foldAll() {
+    var body = document.getElementById("moreBody");
+    if (!body) { return; }
+    Array.prototype.forEach.call(body.children, function (c) {
+      if (!c.className) { return; }
+      if (/(^|\s)gh(\s|$)/.test(c.className)) { if (!/(^|\s)cl(\s|$)/.test(c.className)) { c.className += " cl"; } }
+      if (/(^|\s)sec(\s|$)/.test(c.className)) {
+        if (!/(^|\s)cl(\s|$)/.test(c.className)) { c.className += " cl"; }
+        c.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+  var openSet = null;
+  function secs() {
+    var body = document.getElementById("moreBody");
+    if (!body) { return []; }
+    return Array.prototype.filter.call(body.children, function (c) { return /(^|\s)sec(\s|$)/.test(c.className || ""); });
+  }
+  function syncDisplay() {
+    secs().forEach(function (s) {
+      var h = s.previousElementSibling;
+      var open = h ? !/(^|\s)cl(\s|$)/.test(h.className) : false;
+      s.style.setProperty("display", open ? "block" : "none", "important");
+    });
+  }
+  function saveFold() {
+    syncDisplay();
+    openSet = secs().map(function (s) { return !/(^|\s)cl(\s|$)/.test(s.className); });
+  }
+  function applyFold() {
+    var list = secs();
+    if (!list.length) { return; }
+    if (openSet === null || openSet.length !== list.length) { foldAll(); saveFold(); return; }
+    list.forEach(function (s, i) {
+      var h = s.previousElementSibling;
+      var want = !!openSet[i];
+      s.style.setProperty("display", want ? "block" : "none", "important");
+      [s, h].forEach(function (el) {
+        if (!el || !el.className) { return; }
+        var isCl = /(^|\s)cl(\s|$)/.test(el.className);
+        if (want && isCl) { el.className = el.className.replace(/(^|\s)cl(\s|$)/, " ").trim(); }
+        if (!want && !isCl) { el.className = (el.className + " cl").trim(); }
+      });
+    });
+  }
   function hideTools() {
     var b = document.getElementById("bV5");
     if (b) { b.style.display = "none"; }
@@ -5407,10 +5453,10 @@ function calcStats(_0x38159e, _0x511e3b) {
     var body = document.getElementById("moreBody");
     if (!body) { return null; }
     var secs = body.querySelectorAll(".sec");
-    var want = kind === "cmp" ? /تقرير|تقارير|نتائج|قياس|مقارن/ : /إعداد|ضبط|تنبيه|قفل/;
+    var want = kind === "cmp" ? /تقرير|تقارير|نتائج|مقارن/ : /حماي|إعداد|ضبط|تنبيه|قفل/;
     for (var i = 0; i < secs.length; i++) {
-      var h = secs[i].querySelector(".gh");
-      if (h && want.test(h.textContent || "")) { return secs[i]; }
+      var h = secs[i].previousElementSibling;
+      if (h && /gh/.test(h.className || "") && want.test(h.textContent || "")) { return secs[i]; }
     }
     return secs.length ? secs[secs.length - 1] : body;
   }
@@ -5438,6 +5484,17 @@ function calcStats(_0x38159e, _0x511e3b) {
   }
   function boot() {
     hideTools();
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest("#bMore")) {
+        setTimeout(applyFold, 0);
+        setTimeout(applyFold, 140);
+      }
+      if (t && t.closest && t.closest("#moreBody .gh")) {
+        setTimeout(saveFold, 40);
+        setTimeout(syncDisplay, 120);
+      }
+    }, true);
     var b = document.getElementById("bV5");
     if (b) { try { b.click(); } catch (e) {} }
     setTimeout(function () {

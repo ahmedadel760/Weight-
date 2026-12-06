@@ -1,0 +1,21 @@
+const {launch}=require('./cdp.js');const seed=require('./seed2.js');
+(async()=>{
+ const b=await launch(9465,390,844,2);
+ const st=JSON.stringify(seed());
+ await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(!sessionStorage.s){localStorage.setItem('weighrec.v1',${JSON.stringify(st)});sessionStorage.s=1}`});
+ await b.send('Page.navigate',{url:'http://127.0.0.1:8101/index.html?dk=9'});await b.sleep(2600);
+ const cls=async()=>await b.ev(`JSON.stringify([...document.querySelectorAll('#moreBody .sec')].map(c=>c.className))`);
+ await b.ev(`document.getElementById('bMore').click()`);await b.sleep(800);
+ console.log('1 open all closed:',await cls());
+ await b.shot('shots/acc_closed.png');
+ await b.ev(`[...document.querySelectorAll('#moreBody .gh')].find(h=>h.textContent.includes('النتائج')).click()`);await b.sleep(300);
+ await b.ev(`[...document.querySelectorAll('#moreBody .gh')].find(h=>h.textContent.includes('حماية')).click()`);await b.sleep(400);
+ console.log('2 two opened:',await cls());
+ await b.shot('shots/acc_open.png');
+ await b.ev(`document.getElementById('moreClose').click()`);await b.sleep(400);
+ await b.ev(`document.getElementById('bMore').click()`);await b.sleep(700);
+ console.log('3 after reopen (should stay):',await cls());
+ await b.ev(`[...document.querySelectorAll('#moreBody .gh')].find(h=>h.textContent.includes('النتائج')).click()`);await b.sleep(400);
+ console.log('4 after closing one:',await cls());
+ b.close();
+})();
