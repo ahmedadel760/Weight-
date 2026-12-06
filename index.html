@@ -597,12 +597,12 @@ var d=document.getElementById('dk');if(d){d.textContent=L[pick];}})();</script>
 
 <div class="modal" id="mStd"><div class="box"><h2>الوزن القياسي وعمر القطيع</h2>
   <div class="stl" id="sgHouse"></div>
-  <label>أسبوع القطيع (اكتب الأسبوع وهيتحسب العمر: أسبوع ٤ = يوم ٢٨)</label><input id="sgWk" type="number" inputmode="numeric" placeholder="مثال: 4">
-  <label>عمر القطيع اليوم (بالأيام)</label><input id="sgAge" type="number" inputmode="numeric" placeholder="مثال: 28">
+  <label>عمر القطيع (بالأسابيع)</label><input id="sgWk" type="number" inputmode="numeric" placeholder="مثال: 4">
+  <input id="sgAge" type="hidden">
   <label style="display:flex;align-items:center;gap:8px"><input id="sgAll" type="checkbox" style="width:auto;min-height:0"> <span id="sgAllLbl">نفس العمر لكل عنابر الإناث (١ إلى ٥)</span></label>
   <div class="stl" id="sgAgeNote"></div>
   <label>اسم السلالة (من عندك، بيظهر في الملخص والتصدير)</label><input id="sgBreed" type="text" placeholder="اكتب اسم السلالة">
-  <label>وحدة عمر الجدول</label><select id="sgUnit"><option value="d">أيام</option><option value="w">أسابيع</option></select>
+  <select id="sgUnit" style="display:none" hidden aria-hidden="true" tabindex="-1"><option value="d">أيام</option><option value="w">أسابيع</option></select>
   <div class="stl">الجدول المحمّل هو الكتالوج الرسمي لسلالة افيان 48 (أسابيع ١ إلى ٦٦، إناث وذكور). اللي بين عمرين مكتوبين بيتحسب بالتدريج (خط مستقيم). لو العمر قبل أول سطر أو بعد آخر سطر، أو مفيش جدول، مفيش مقارنة. العلف استرشادي.</div>
   <button id="sgAv" style="display:none" hidden aria-hidden="true" tabindex="-1"></button>
   <button id="sgEdF" style="display:none" hidden aria-hidden="true" tabindex="-1"></button>
@@ -4279,7 +4279,7 @@ function calcStats(_0x38159e, _0x511e3b) {
       }
       lbl.textContent = "نفس العمر لكل عنابر الإناث (١ إلى ٥)" + (diff.length ? " — هيغيّر: " + diff.join("، ") : "");
     })();
-    _0x19813e("sgAgeNote").textContent = _0x2b5b40 == null ? "لسه مفيش عمر متسجل للعنبر ده." : "العمر بيزيد يوم كل يوم لوحده من تاريخ ما كتبته.";
+    _0x19813e("sgAgeNote").textContent = _0x2b5b40 == null ? "لسه مفيش عمر متسجل للعنبر ده." : "العمر بيزيد لوحده من تاريخ ما كتبته.";
     _0x19813e("sgBreed").value = _0x1a6ef6.std && _0x1a6ef6.std.name || "";
     _0x19813e("sgUnit").value = _0x1a6ef6.std && _0x1a6ef6.std.unit || "d";
     var _0x5c63c9 = _0x2ced1a();
@@ -4393,7 +4393,7 @@ function calcStats(_0x38159e, _0x511e3b) {
         return mx > 0 ? Math.ceil(mx + 30) : 1000;
       })();
       if (!(_0x5351ca >= 0) || !(_0x5351ca <= _0xageCap)) {
-        _0x5a0dbe("العمر من ٠ لـ " + _0x5d0cec(_0xageCap) + " يوم");
+        _0x5a0dbe("العمر من ٠ لـ " + _0x5d0cec(Math.floor(_0xageCap / 7)) + " أسبوع");
         return;
       }
       if (!_0x1a6ef6.ages) {
