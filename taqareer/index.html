@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقارير المحطة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#e9ece7;color:#000}
+.bar{position:sticky;top:0;z-index:5;background:#2e5e3a;color:#fff;padding:8px;display:flex;gap:6px;align-items:center}
+.bar h1{font-size:13px;margin:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button{font:inherit;border:0;border-radius:9px;padding:8px 12px;background:#fff;color:#2e5e3a;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+.tile{background:#fff;border-radius:16px;padding:18px 8px;min-height:105px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-weight:700;font-size:15px;box-shadow:0 1px 4px #0002;color:#1b2a1f;text-decoration:none}
+.tile i{font-style:normal;font-size:28px;margin-bottom:6px}
+.view{overflow:auto;padding:4px}
+.sheet{background:#fff;width:794px;min-height:1000px;padding:22px;font-size:13px;margin:0 auto}
+.sheet h2{text-align:center;font-size:20px;margin:6px 0 12px}
+.sheet h4{margin:10px 0 4px;font-size:14px}
+.bs{text-align:center;font-size:14px;margin-bottom:4px}
+.top{display:flex;gap:30px;margin-bottom:10px}
+.top>div{flex:1}
+.f{display:flex;align-items:center;gap:4px;margin:3px 0;font-weight:700;white-space:nowrap}
+.f input{flex:1;min-width:0;border:0;border-bottom:1px dotted #000;background:transparent;font:inherit;font-size:16px;padding:3px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px}
+th,td{border:1.5px solid #000;padding:0;text-align:center;font-size:12px;height:30px}
+th{background:#f2f2f2;padding:2px}
+td input,td textarea{width:100%;height:100%;min-height:28px;border:0;background:transparent;text-align:center;font:inherit;font-size:16px;padding:3px 1px;display:block;border-radius:0}
+td input:focus,td textarea:focus,.f input:focus,.big:focus{outline:0;background:#fff6b0}
+td textarea{min-height:200px;resize:none;text-align:right;height:100%}
+.v{writing-mode:vertical-rl}
+tr:focus-within>th,tr:focus-within>td{background:#fff3a0}
+td:focus-within{outline:3px solid #2e5e3a;outline-offset:-3px;background:#fff!important}
+.view{padding-bottom:55vh}
+@media print{.view{padding-bottom:0}}
+.q small{display:block;font-size:10px;color:#444}
+.big{width:100%;min-height:150px;border:1.5px solid #000;font:inherit;font-size:16px;padding:6px;background:repeating-linear-gradient(#fff 0 31px,#999 31px 32px);line-height:32px}
+.sg{display:flex;gap:30px;margin-top:18px}.sg .f{flex:1}
+@media print{
+ @page{size:A4;margin:8mm}
+ body{background:#fff}.no{display:none!important}
+ .view{padding:0;overflow:visible}
+ .sheet{width:100%!important;zoom:1!important;padding:0;min-height:0}
+ input,textarea{font-size:11px!important}
+ tr{break-inside:avoid}
+}
+</style></head><body><div id="app"></div>
+<script>
+let K=0,cur=-1,V={},Z=1;
+const $=id=>document.getElementById(id);
+const n=(a="")=>`<td ${a}><input data-k="${K++}"></td>`;
+const q=()=>`<td class=q><small>قياسي</small><input data-k="${K++}"></td>`;
+const th=(t,a="")=>`<th ${a}>${t}</th>`;
+const H=c=>Array.from({length:c},()=>n()).join("");
+const tx=a=>`<td ${a}><textarea data-k="${K++}"></textarea></td>`;
+const ta=()=>`<textarea class=big data-k="${K++}"></textarea>`;
+const f=l=>`<span class=f>${l}:<input data-k="${K++}"></span>`;
+const tp=(a,b)=>`<div class=top><div>${a.map(x=>f(x)).join("")}</div><div>${b.map(x=>f(x)).join("")}</div></div>`;
+const cg=a=>`<colgroup>${a.map(x=>`<col style="width:${x}%">`).join("")}</colgroup>`;
+const G=(pre,cs,lab=["أنثى","ذكر"],ex="")=>`<tr>${pre}${th(lab[0])}${cs()}${ex}</tr><tr>${th(lab[1])}${cs()}</tr>`;
+const sig=()=>`<div class=sg>${f("إعداد التقرير")}${f("اعتماد التقرير")}</div>`;
+const hg=()=>[1,2,3,4,5,6].map(i=>th("عنبر "+i)).join("");
+const W=["الأول","الثاني","الثالث","الرابع"];
+const rn=(a,c)=>th(a,c);
+
+const r1=()=>{
+ const h7=()=>H(7),h6=()=>H(6)+"<td></td>",hq=()=>H(6)+q();
+ return `<h2>تقرير يومى عن فترة التربية (أمهات تسمين)</h2>`+
+ tp(["اليوم","التاريخ","محطة","منطقة","العمر بالأسبوع"],["السلالة","تاريخ الورود","العدد الوارد أنثى","العدد الوارد ذكر","نافق الوصول أنثى","نافق الوصول ذكر","العدد المسكن أنثى","العدد المسكن ذكر"])+
+ `<table>${cg([3,8,8,6,8,8,8,8,8,8,8,19])}<tr>${th("م")}${th("البيان","colspan=3")}${hg()}${th("الإجمالي")}${th("ملاحظات")}</tr>`+
+ G(th(1,"rowspan=2")+th("رصيد الطيور<br>أول اليوم","rowspan=2 colspan=2"),h7,undefined,tx("rowspan=22"))+
+ G(th(2,"rowspan=6")+th("حركة","rowspan=2")+th("نافق","rowspan=2"),h7)+
+ G(th("الخصومات","rowspan=2")+th("فرزة","rowspan=2"),h7)+
+ G(th("الطيور","rowspan=2")+th("معدم","rowspan=2"),h7)+
+ G(th(3,"rowspan=2")+th("جملة الخصومات","rowspan=2 colspan=2"),h7)+
+ G(th(4,"rowspan=2")+th("رصيد الطيور<br>آخر اليوم","rowspan=2 colspan=2"),h7)+
+ G(th(5,"rowspan=2")+th("كمية إستهلاك العلف اليومى بالجم","rowspan=2 colspan=2"),h7)+
+ G(th(6,"rowspan=2")+th("معدل إستهلاك العلف اليومى بالجم/طائر","rowspan=2 colspan=2"),hq)+
+ `<tr>${th(7)}${th("معدل إستهلاك المياه سم لكل طائر","colspan=3")}${n("colspan=6")}<td></td></tr>`+
+ G(th(8,"rowspan=2")+th("درجة الحرارة","rowspan=2 colspan=2"),h6,["عظمى","صغرى"])+
+ G(th(9,"rowspan=2")+th("الرطوبة النسبية","rowspan=2 colspan=2"),h6,["عظمى","صغرى"])+
+ `<tr>${th(10)}${th("عدد ساعات الإضاءة","colspan=3")}${n("colspan=6")}<td></td></tr></table>`;
+};
+const r2=()=>{
+ const t1=()=>H(6)+n("colspan=2"),t2=()=>H(6)+n()+n(),tq=()=>H(6)+q()+n(),A=(t,r)=>th(t,`rowspan=${r} class=v`);
+ const g2=(t,r,c=1)=>th(t,"rowspan=2"+(c?"":" colspan=2"));
+ return `<h2>تقرير أسبوعى عن فترة التربية (أمهات تسمين)</h2>`+
+ tp(["اليوم","التاريخ","مزرعة","منطقة","العمر بالأسبوع"],["نوع السلالة","مصدر","تاريخ الورود","العدد الوارد أنثى","العدد الوارد ذكر","نافق الوصول أنثى","نافق الوصول ذكر","العدد المسكن أنثى","العدد المسكن ذكر"])+
+ `<table>${cg([4,13,6,7,7,7,7,7,7,7,8,20])}<tr>${th("البيان","colspan=3")}${hg()}${th("الإجمالي","colspan=2")}${th("ملاحظات")}</tr>`+
+ G(th("رصيد الطيور فى بداية الأسبوع","rowspan=2 colspan=2"),t1,undefined,tx("rowspan=34"))+
+ G(A("حركة الخصومات خلال أسبوع",8)+g2("النافق الأسبوعى ونسبته"),t2)+
+ G(g2("فرزة مباعة"),t2)+G(g2("معدوم"),t2)+G(g2("جملة الخصومات خلال الأسبوع"),t2)+
+ G(th("رصيد الطيور فى نهاية الأسبوع","rowspan=2 colspan=2"),t1)+
+ G(A("تراكمى الخصومات ونسبتها من بداية الدورة",6)+g2("نافق"),t2)+G(g2("فرزة مباعة"),t2)+G(g2("معدوم"),t2)+
+ G(th("جملة العلف المستهلك خلال الأسبوع بالكجم","rowspan=2 colspan=2"),t1)+
+ G(th("معدل إستهلاك العلف خلال الأسبوع جرام لكل طائر","rowspan=2 colspan=2"),tq)+
+ `<tr>${th("معدل إستهلاك المياه سم / طائر","colspan=3")}${n("colspan=6")}<td colspan=2></td></tr>`+
+ G(th("تراكمى العلف المستهلك من بداية الدورة بالطن","rowspan=2 colspan=2"),t1)+
+ G(th("متوسط وزن الطيور","rowspan=2 colspan=2"),t1,["فعلى","قياسى"])+
+ G(th("درجات الحرارة","rowspan=2 colspan=2"),()=>H(6)+"<td colspan=2></td>",["عظمى","صغرى"])+
+ G(th("الرطوبة النسبية","rowspan=2 colspan=2"),()=>H(6)+"<td colspan=2></td>",["عظمى","صغرى"])+
+ `<tr>${th("عدد ساعات الإضاءة","colspan=3")}${n("colspan=6")}<td colspan=2></td></tr></table>`;
+};
+const hbody=(hs,k)=>{let s="",fi=1;
+ hs.forEach(h=>{for(let i=1;i<=k+1;i++){
+  s+=`<tr>${i==1?th(h,`rowspan=${k+1}`):""}${th(i>k?"إجمالي":i)}${n()+n()+(fi?(fi=0,n(`rowspan=${hs.length*(k+1)}`)):"")+n()+n()+n()+n()}</tr>`}});
+ return s+`<tr>${th("الإجمالي","colspan=2")}${H(7)}</tr>`};
+const hh=()=>`<tr>${th("البيان","colspan=2")}${th("عدد الطيور")}${th("متوسط الوزن الفعلى")}${th("متوسط الوزن القياسى")}${th("معامل الإختلاف")}${th("التجانس %")}${th("معدل الزيادة فى الوزن")}${th("ملاحظات")}</tr>`;
+const r3=()=>`<h2>تقرير تجانس أسبوعى</h2>`+
+ tp(["مزرعة","منطقة","التاريخ","العمر بالأسبوع"],["قياسى التجانس % - ذكور","قياسى التجانس % - إناث","قياسى معدل الزيادة فى الوزن - ذكور","قياسى معدل الزيادة فى الوزن - إناث"])+
+ `<h4>التجانس الأسبوعى للإناث :</h4><table>${cg([10,6,12,12,12,12,10,12,14])}${hh()}${hbody(W.map(w=>"العنبر "+w),5)}</table>`+
+ `<h4>التجانس الأسبوعى للذكور :</h4><table>${cg([10,6,12,12,12,12,10,12,14])}${hh()}${hbody(["العنبر الثالث"],4)}</table>`;
+const r4=()=>`<h2>تقرير عن حركة الأعلاف<br>خلال فترة التربية</h2>`+tp(["اليوم","التاريخ","محطة","منطقة"],[])+
+ `<h4>حركة مخزن العلف :</h4><table>${cg([12,13,13,11,13,13,13,12])}<tr>${th("البيان")}${["رصيد أول اليوم","كمية الوارد","الجملة","العلف المستهلك","رصيد نهاية اليوم"].map(x=>th(x+"<br>طن / شيكارة")).join("")}${th("نوع العلف")}${th("مصدر العلف")}</tr>`+
+ `<tr>${th("كميات العلف")}${H(5)}${n("rowspan=2")}${n("rowspan=2")}</tr><tr>${th("عدد الشكاير")}${H(5)}</tr></table>`;
+const r5=()=>{let rows="";for(let i=1;i<=16;i++)rows+=`<tr>${th(i)}${H(9)}</tr>`;
+ return `<h2>إذن صرف</h2>`+tp(["رقم الإذن","تحريرا فى","الجهة المنصرف إليها البضاعة"],[])+
+ `<table>${cg([4,24,8,10,10,10,7,9,7,11])}<tr>${th("م","rowspan=2")}${th("الصنف","rowspan=2")}${th("الوحدة","rowspan=2")}${th("رصيد سابق","rowspan=2")}${th("الكمية المنصرفة","rowspan=2")}${th("الرصيد بعد الصرف","rowspan=2")}${th("سعر الوحدة المنصرفة","colspan=2")}${th("القيمة الإجمالية","colspan=2")}</tr><tr>${th("قرش")}${th("جنيه")}${th("قرش")}${th("جنيه")}</tr>${rows}</table>`};
+const r6=()=>`<h2>تقرير طلب صيانة</h2>`+tp(["المحطة","المنطقة","الفنى المطلوب"],["التاريخ"])+`<h4>أعمال الصيانة:</h4>${ta()}<h4>ملاحظات:</h4>${ta()}`;
+const r7=()=>{let rows="";for(let i=1;i<=6;i++)rows+=`<tr>${th(i)}${H(6)}</tr>`;
+ return `<h2>بيان مبيعات شكاير فارغة</h2>`+tp(["قطاع","مزرعة"],["بتاريخ","إسم التاجر","رقم السيارة"])+
+ `<table>${cg([8,22,9,13,18,15,15])}<tr>${th("مسلسل","rowspan=2")}${th("عدد الشكاير الفارغة","rowspan=2")}${th("سعر الشيكارة","colspan=2")}${th("تراكمى المباع","rowspan=2")}${th("المبلغ","colspan=2")}</tr><tr>${th("قرش")}${th("جنيه")}${th("قرش")}${th("جنيه")}</tr>${rows}<tr>${th("الإجمالى")}${H(6)}</tr></table>`};
+const R=[
+{t:"تقرير يومى عن فترة التربية",e:"📋",f:r1},
+{t:"تقرير أسبوعى عن فترة التربية",e:"📅",f:r2},
+{t:"تقرير تجانس أسبوعى",e:"⚖️",f:r3,b:1},
+{t:"تقرير حركة الأعلاف",e:"🌾",f:r4},
+{t:"إذن صرف",e:"📦",f:r5},
+{t:"طلب صيانة",e:"🛠️",f:r6},
+{t:"بيان مبيعات شكاير فارغة",e:"🧾",f:r7,b:1}];
+function load(i){try{return JSON.parse(localStorage.getItem("rep"+i))||{}}catch(e){return{}}}
+function home(){cur=-1;$("app").innerHTML=`<div class=bar><h1>تقارير المحطة</h1></div><div class=tiles>${R.map((r,i)=>`<a class=tile href="#" onclick="openR(${i});return false"><i>${r.e}</i>${r.t}</a>`).join("")}</div>`}
+function zm(d){Z=Math.max(.3,Math.min(1.6,Z+d));$("sh").style.zoom=Z}
+function openR(i){
+ cur=i;K=0;V=load(i);const r=R[i];
+ $("app").innerHTML=`<div class="bar no"><button onclick="home()">رجوع</button><h1>${r.t}</h1><button onclick="zm(.2)">+</button><button onclick="zm(-.2)">−</button><button onclick="window.print()">نشر</button></div><div class=view><div class=sheet id=sh>${r.b?"<div class=bs>بسم الله الرحمن الرحيم</div>":""}${r.f()}${sig()}</div></div>`;
+ const sh=$("sh");
+ sh.querySelectorAll("[data-k]").forEach(e=>e.value=V[e.dataset.k]||"");
+ Z=Math.min(1,(innerWidth-12)/794);sh.style.zoom=Z;scrollTo(0,0);
+ sh.addEventListener("input",e=>{V[e.target.dataset.k]=e.target.value;try{localStorage.setItem("rep"+cur,JSON.stringify(V))}catch(x){}});
+ sh.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();
+   const a=[...sh.querySelectorAll("input,textarea")],x=a[a.indexOf(e.target)+1];
+   if(x){x.focus();x.scrollIntoView({block:"center",inline:"center"})}}});
+}
+home();
+</script></body></html>
