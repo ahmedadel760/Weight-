@@ -257,282 +257,393 @@ home();
   root.addEventListener('touchstart',close,{passive:true});
 })();
 </script>
+<style>
+.rlist{padding:0 14px 22px}
+.rr{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 3px #0001;cursor:pointer}
+.rr .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:right}
+.rr .rt b{font-size:13px;color:#1b2a1f}
+.rr .rm{font-size:11px;color:#6b7a6f}
+.rr .chip{margin:0}
+.sec{padding:14px 14px 6px;font-size:13px;font-weight:800;color:#2e5e3a}
+.empty{padding:4px 14px 10px;font-size:12px;color:#7b8a7e}
+.pw{list-style:none;padding:0;margin:8px 0 0;text-align:right;font-size:12px;color:#7b8a7e}
+.pw li{margin:2px 0}
+.pw li.ok{color:#22603a}
+.wfbar button.ghost{background:#e7ece7;color:#2e5e3a}
+.lgcard a{color:#2e5e3a;font-weight:700;text-decoration:none}
+</style>
 <script>
-/* ---------- accounts, roles, approval, A4 PDF ---------- */
-(function () {
-  'use strict';
+(function(){
+'use strict';
+var SB='https://qgsjhpxcabmkhhmzkaou.supabase.co';
+var KEY='sb_publishable_3Hcz9QEJwgSM9x0yMpUX1A_GqIjiUmA';
+var DOMAIN='staff.taqareer.app';
+var SK='taq.sess';
+var ME=null, TYPES=[], ROWS=[], CUR=null, SAVE_T=null;
+var hisOpen=window.openR;
 
-  var USERS = [
-    { u: 'eng1',  p: '1234', name: 'م. أحمد عادل القبلاوي', role: 'eng',  label: 'مهندس إنتاج دواجن', st: 'محطة ١' },
-    { u: 'mgr1',  p: '1234', name: 'مدير المحطة',            role: 'mgr',  label: 'مدير المحطة',       st: 'محطة ١' },
-    { u: 'dep1',  p: '1234', name: 'نائب المحطة',            role: 'dep',  label: 'نائب المحطة',       st: 'محطة ١' },
-    { u: 'smgr1', p: '1234', name: 'مدير الموقع',            role: 'smgr', label: 'مدير الموقع',       st: '' },
-    { u: 'sdep1', p: '1234', name: 'نائب الموقع',            role: 'sdep', label: 'نائب الموقع',       st: '' },
-    { u: 'acc1',  p: '1234', name: 'مدير الحسابات',          role: 'acc',  label: 'مدير الحسابات',     st: '' }
-  ];
-  var CAN_WRITE = { eng: 1 };
-  var CAN_APPROVE = { mgr: 1, dep: 1 };
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
+function jls(k){try{return JSON.parse(ls(k)||'null');}catch(e){return null;}}
+var sess=jls(SK);
 
-  var hisOpen = window.openR;      /* his own sheet renderer, kept as it is */
-  var BADGE = '';
-  try { BADGE = document.querySelector('#splash img').getAttribute('src'); } catch (e) {}
+function saveSess(t){
+  if(!t){sess=null;ls(SK,null);return;}
+  sess={access_token:t.access_token,refresh_token:t.refresh_token||(sess&&sess.refresh_token),
+        expires_at:Date.now()+((t.expires_in||3600)*1000)-60000,user:t.user||(sess&&sess.user)};
+  ls(SK,JSON.stringify(sess));
+}
+function call(path,o){
+  o=o||{};
+  var h={'apikey':KEY};
+  var tok=(o.auth===false)?KEY:((sess&&sess.access_token)||KEY);
+  h['Authorization']='Bearer '+tok;
+  if(o.body)h['Content-Type']='application/json';
+  if(o.prefer)h['Prefer']=o.prefer;
+  return fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined})
+  .then(function(r){return r.text().then(function(t){
+    var d=null;try{d=t?JSON.parse(t):null;}catch(e){d=t;}
+    if(!r.ok){var er=new Error((d&&(d.msg||d.message||d.error_description||d.error))||('HTTP '+r.status));
+      er.status=r.status;er.data=d;throw er;}
+    return d;});});
+}
+function refresh(){
+  if(!sess||!sess.refresh_token)return Promise.reject(new Error('no session'));
+  return call('/auth/v1/token?grant_type=refresh_token',{method:'POST',auth:false,
+    body:{refresh_token:sess.refresh_token}}).then(function(t){saveSess(t);return t;});
+}
+function api(path,o){
+  o=o||{};
+  if(sess&&sess.expires_at&&Date.now()>sess.expires_at)
+    return refresh().then(function(){return call(path,o);});
+  return call(path,o).catch(function(e){
+    if(e.status===401&&sess&&sess.refresh_token)return refresh().then(function(){return call(path,o);});
+    throw e;});
+}
+function rest(p,o){return api('/rest/v1/'+p,o);}
+function rpc(fn,args){return api('/rest/v1/rpc/'+fn,{method:'POST',body:args||{}});}
 
-  function $(id) { return document.getElementById(id); }
-  function ls(k, v) {
-    try {
-      if (v === undefined) return localStorage.getItem(k);
-      localStorage.setItem(k, v);
-    } catch (e) { return null; }
-  }
-  function me() {
-    var u = ls('site.session');
-    for (var i = 0; i < USERS.length; i++) if (USERS[i].u === u) return USERS[i];
-    return null;
-  }
-  function find(u, p) {
-    for (var i = 0; i < USERS.length; i++) if (USERS[i].u === u && USERS[i].p === p) return USERS[i];
-    return null;
-  }
-  function wfAll() { try { return JSON.parse(ls('site.wf') || '{}'); } catch (e) { return {}; } }
-  function wfGet(i) { return wfAll()[i] || {}; }
-  function wfSet(i, o) { var a = wfAll(); a[i] = o; ls('site.wf', JSON.stringify(a)); }
-  function statusOf(i) { var r = wfGet(i); return r.approvedAt ? 'approved' : (r.submittedAt ? 'submitted' : 'draft'); }
-  var ST_LABEL = { draft: 'مسودة', submitted: 'جاهز للاعتماد', approved: 'معتمد' };
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+var ROLE={engineer:'مهندس إنتاج دواجن',station_manager:'مدير المحطة',station_deputy:'نائب المحطة',
+  site_manager:'مدير الموقع',site_deputy:'نائب الموقع',accounts_manager:'مدير الحسابات'};
+var STL={draft:'مسودة',submitted:'جاهز للاعتماد',approved:'معتمد'};
+var WRITERS={engineer:1,station_manager:1,station_deputy:1};
+var APPROVERS={station_manager:1,station_deputy:1};
 
-  /* ---------- sign in ---------- */
-  function login(msg) {
-    $('app').innerHTML =
-      '<div class="lgwrap"><div class="lgcard">' +
-      (BADGE ? '<img class="lgmark" src="' + BADGE + '" alt="">' : '') +
-      '<h2>تقارير المحطة</h2>' +
-      '<div class="lglab">اسم المستخدم</div><input id="lg-u" autocomplete="username" spellcheck="false">' +
-      '<div class="lglab">كلمة المرور</div><input id="lg-p" type="password" autocomplete="current-password">' +
-      '<div class="lgerr" id="lg-err">' + esc(msg || '') + '</div>' +
-      '<button id="lg-go" type="button">دخول</button>' +
-      '<div class="lghint"><span dir="ltr">eng1 · mgr1 · dep1 · smgr1 · sdep1 · acc1</span><br>كلمة المرور: 1234</div>' +
-      '</div></div>';
-    $('lg-go').onclick = function () {
-      var u = ($('lg-u').value || '').trim(), p = $('lg-p').value || '';
-      var user = find(u, p);
-      if (!user) { $('lg-err').textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة'; return; }
-      ls('site.session', user.u);
-      home();
-    };
-    $('lg-p').onkeydown = function (e) { if (e.key === 'Enter') $('lg-go').click(); };
-    $('lg-u').onkeydown = function (e) { if (e.key === 'Enter') $('lg-p').focus(); };
-  }
+function screen(h){document.getElementById('app').innerHTML=h;}
+function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;
+  document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},2800);}
+function badge(){try{return document.querySelector('#splash img').getAttribute('src');}catch(e){return '';}}
 
-  /* ---------- home ---------- */
-  function home() {
-    var user = me();
-    if (!user) { login(); return; }
-    cur = -1;
-    var tiles = R.map(function (r, i) {
-      var st = statusOf(i);
-      return '<a class="tile" href="#" data-i="' + i + '"><i>' + r.e + '</i><span class="tt">' + r.t +
-        '</span><span class="chip c-' + st + '">' + ST_LABEL[st] + '</span></a>';
-    }).join('');
-    $('app').innerHTML =
-      '<div class="bar"><h1>تقارير المحطة</h1>' +
-      '<span class="who">' + esc(user.name) + '</span>' +
-      '<button id="out" type="button">خروج</button></div>' +
-      '<div class="hello">أهلاً يا ' + esc(user.name) + ' · ' + esc(user.label) + (user.st ? ' · ' + esc(user.st) : '') + '</div>' +
-      '<div class="tiles">' + tiles + '</div>';
-    $('out').onclick = function () { ls('site.session', ''); login(); };
-    var links = document.querySelectorAll('.tile');
-    for (var k = 0; k < links.length; k++) {
-      links[k].onclick = function (e) {
-        e.preventDefault();
-        openR(parseInt(this.getAttribute('data-i'), 10));
-      };
-    }
-  }
+function email(code){return String(code||'').trim().toUpperCase()+'@'+DOMAIN;}
 
-  /* ---------- one report, with what the signed-in person may do ---------- */
-  function openR(i) {
-    var user = me();
-    if (!user) { login(); return; }
-    hisOpen(i);                             /* his own renderer: the sheet, zoom, saving */
-    var st = statusOf(i);
-    var rec = wfGet(i);
-    var mayWrite = CAN_WRITE[user.role] && st !== 'approved';
-    var mayApprove = CAN_APPROVE[user.role] && st === 'submitted' && (!rec.station || !user.st || rec.station === user.st);
-    var sh = $('sh');
+function pwChecks(p){
+  return {len:(p||'').length>=10,low:/[a-z]/.test(p||''),up:/[A-Z]/.test(p||''),
+    num:/[0-9]/.test(p||''),sym:/[^A-Za-z0-9]/.test(p||'')};
+}
+function pwOk(p){var c=pwChecks(p);return c.len&&c.low&&c.up&&c.num&&c.sym;}
+function pwList(p){
+  var c=pwChecks(p);
+  function li(ok,t){return '<li class="'+(ok?'ok':'')+'">'+t+'</li>';}
+  return '<ul class="pw">'+li(c.len,'١٠ حروف على الأقل')+li(c.low,'حرف صغير')+li(c.up,'حرف كبير')+
+    li(c.num,'رقم')+li(c.sym,'رمز')+'</ul>';
+}
+function suggest(){
+  var L='abcdefghijkmnopqrstuvwxyz',U='ABCDEFGHJKLMNPQRSTUVWXYZ',D='23456789',S='!@#$%&*';
+  var all=L+U+D+S,out=[],i,a=new Uint32Array(14);
+  (window.crypto||window.msCrypto).getRandomValues(a);
+  out.push(L[a[0]%L.length],U[a[1]%U.length],D[a[2]%D.length],S[a[3]%S.length]);
+  for(i=4;i<14;i++)out.push(all[a[i]%all.length]);
+  for(i=out.length-1;i>0;i--){var j=a[i]%(i+1),t=out[i];out[i]=out[j];out[j]=t;}
+  return out.join('');
+}
 
-    if (!mayWrite) {
-      var f = sh.querySelectorAll('input,textarea');
-      for (var k = 0; k < f.length; k++) f[k].readOnly = true;
-    }
-    /* the two signature fields carry the names, as on the printed page */
-    var sg = sh.querySelectorAll('.sg .f input');
-    if (sg.length >= 2) {
-      if (rec.authorName) setCell(sg[0], rec.authorName);
-      if (rec.approverName) setCell(sg[1], rec.approverName);
-    }
+function msgFor(e){
+  var d=(e&&e.data)||{},m=String(d.msg||d.message||d.error_description||d.error||(e&&e.message)||'');
+  if(/invalid login credentials/i.test(m))return 'الكود أو كلمة المرور غلط.';
+  if(/already registered|user_already_exists/i.test(m))return 'الكود ده اتعمل له حساب قبل كده.';
+  if(/employment code not found/i.test(m))return 'الكود مش موجود. راجع الكود مع الشركة.';
+  if(/already used/i.test(m))return 'الكود ده اتستخدم قبل كده.';
+  if(/weak_password|at least 10|Password should/i.test(m))return 'الباسورد ضعيف: ١٠ حروف على الأقل، وكبير وصغير ورقم ورمز.';
+  if(/rate|too many/i.test(m))return 'محاولات كتير، استنى دقيقة وجرّب تاني.';
+  return m||'حصلت مشكلة، جرّب تاني.';
+}
 
-    var bar = document.createElement('div');
-    bar.className = 'wfbar no';
-    var html = '<span class="chip c-' + st + '">' + ST_LABEL[st] + '</span>';
-    if (rec.authorName) html += '<span class="wfm">إعداد: ' + esc(rec.authorName) + '</span>';
-    if (rec.approverName) html += '<span class="wfm">اعتماد: ' + esc(rec.approverName) + '</span>';
-    if (st === 'submitted' && CAN_APPROVE[user.role] && !mayApprove && rec.station && user.st && rec.station !== user.st)
-      html += '<span class="wfm warn">التقرير لمحطة ' + esc(rec.station) + '</span>';
-    html += '<span class="wfb">';
-    if (mayWrite && st === 'draft') html += '<button id="wf-sub" type="button">إعداد التقرير</button>';
-    if (mayApprove) html += '<button id="wf-app" type="button">اعتماد التقرير</button>';
-    if (st !== 'draft') html += '<button id="wf-pdf" type="button">إرسال التقرير PDF</button>';
-    html += '</span>';
-    bar.innerHTML = html;
-    var top = document.querySelector('.bar');
-    top.parentNode.insertBefore(bar, top.nextSibling);
+function login(msg){
+  ME=null;
+  screen('<div class=lgwrap><div class=lgcard>'+
+    (badge()?'<img class=lgmark src="'+badge()+'" alt="">':'')+
+    '<h2>تقارير المحطة</h2>'+
+    '<div class=lglab>كود التوظيف</div>'+
+    '<input id=lg-u inputmode=numeric autocomplete=username placeholder="مثال: 100250">'+
+    '<div class=lglab>كلمة المرور</div>'+
+    '<input id=lg-p type=password autocomplete=current-password>'+
+    '<button id=lg-go type=button>دخول</button>'+
+    '<div class=lgerr id=lg-e>'+esc(msg||'')+'</div>'+
+    '<div class=lghint><a href="#" id=lg-new>أول مرة؟ سجّل بكودك</a></div>'+
+  '</div></div>');
+  var go=function(){
+    var c=document.getElementById('lg-u').value,p=document.getElementById('lg-p').value;
+    if(!c||!p){document.getElementById('lg-e').textContent='اكتب الكود والباسورد.';return;}
+    var b=document.getElementById('lg-go');b.disabled=true;b.textContent='بيدخل…';
+    api('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email:email(c),password:p}})
+    .then(function(t){saveSess(t);return bootProfile();})
+    .catch(function(e){b.disabled=false;b.textContent='دخول';
+      document.getElementById('lg-e').textContent=msgFor(e);});
+  };
+  document.getElementById('lg-go').onclick=go;
+  document.getElementById('lg-p').onkeydown=function(e){if(e.key==='Enter')go();};
+  document.getElementById('lg-new').onclick=function(e){e.preventDefault();signup();};
+}
 
-    if ($('wf-sub')) $('wf-sub').onclick = function () {
-      var u = me();
-      wfSet(i, { station: u.st || '', author: u.u, authorName: u.name, submittedAt: new Date().toISOString() });
-      openR(i);
-    };
-    if ($('wf-app')) $('wf-app').onclick = function () {
-      var u = me(), r = wfGet(i);
-      r.approver = u.u; r.approverName = u.name; r.approvedAt = new Date().toISOString();
-      wfSet(i, r);
-      openR(i);
-    };
-    if ($('wf-pdf')) $('wf-pdf').onclick = function () { sendPdf(this); };
-  }
+function signup(){
+  var sug=suggest();
+  screen('<div class=lgwrap><div class=lgcard>'+
+    (badge()?'<img class=lgmark src="'+badge()+'" alt="">':'')+
+    '<h2>تسجيل أول مرة</h2>'+
+    '<div class=lglab>كود التوظيف</div>'+
+    '<input id=su-u inputmode=numeric autocomplete=username placeholder="الكود اللي الشركة ادته لك">'+
+    '<div class=lglab>الباسورد المقترح</div>'+
+    '<input id=su-p value="'+esc(sug)+'">'+
+    '<div id=su-list>'+pwList(sug)+'</div>'+
+    '<button id=su-go type=button>سجّل</button>'+
+    '<div class=lgerr id=su-e></div>'+
+    '<div class=lghint>الباسورد ده مؤقت، والبرنامج هيطلب منك تغيّره على طول.'+
+      '<br><a href="#" id=su-back>عندي حساب — دخول</a></div>'+
+  '</div></div>');
+  document.getElementById('su-p').oninput=function(){document.getElementById('su-list').innerHTML=pwList(this.value);};
+  document.getElementById('su-back').onclick=function(e){e.preventDefault();login();};
+  document.getElementById('su-go').onclick=function(){
+    var c=document.getElementById('su-u').value,p=document.getElementById('su-p').value;
+    if(!c){document.getElementById('su-e').textContent='اكتب كود التوظيف.';return;}
+    if(!pwOk(p)){document.getElementById('su-e').textContent='الباسورد مش مكتمل الشروط.';return;}
+    var b=this;b.disabled=true;b.textContent='بيسجّل…';
+    api('/auth/v1/signup',{method:'POST',auth:false,body:{email:email(c),password:p}})
+    .then(function(t){
+      if(!t||!t.access_token){document.getElementById('su-e').textContent='تمام، الحساب اتعمل. ادخل بالكود والباسورد.';setTimeout(function(){login('تمام، الحساب اتعمل. ادخل بالكود والباسورد.');},1200);return;}
+      saveSess(t);return bootProfile();
+    })
+    .catch(function(e){b.disabled=false;b.textContent='سجّل';
+      document.getElementById('su-e').textContent=msgFor(e);});
+  };
+}
 
-  /* keep the sheet's own value store in step when we fill a field ourselves */
-  function setCell(el, text) {
-    el.value = text;
-    var k = el.getAttribute('data-k');
-    if (k != null) {
-      V[k] = text;
-      try { localStorage.setItem('rep' + cur, JSON.stringify(V)); } catch (e) {}
-    }
-  }
+function loadTypes(){
+  return rest('report_types?select=key,title,emoji,needs_basmala&order=sort').then(function(t){TYPES=t||[];});
+}
 
-  /* ---------- the A4 PDF, made on the phone ---------- */
-  function sheetImage() {
-    var sh = $('sh');
-    var w = 794;
-    var z = parseFloat(sh.style.zoom || '1') || 1;
-    var h = Math.max(1000, Math.round(sh.getBoundingClientRect().height / z));
-    var clone = sh.cloneNode(true);
-    clone.style.zoom = '1';
-    clone.style.margin = '0';
-    var live = sh.querySelectorAll('input,textarea');
-    var dupe = clone.querySelectorAll('input,textarea');
-    for (var i = 0; i < dupe.length; i++) {
-      var s = live[i], d = dupe[i];
-      d.removeAttribute('data-k');
-      if (d.tagName === 'INPUT') d.setAttribute('value', s.value);
-      else d.textContent = s.value || '';
-    }
-    var css = '';
-    var st = document.querySelectorAll('style');
-    for (var j = 0; j < st.length; j++) css += st[j].textContent + '\n';
-    css = css.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    var inner = '<div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;width:' + w + 'px">' +
-      '<style>' + css + '</style>' + new XMLSerializer().serializeToString(clone) + '</div>';
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
-      '<foreignObject width="100%" height="100%">' + inner + '</foreignObject></svg>';
-    return new Promise(function (res, rej) {
-      var img = new Image();
-      img.onload = function () {
-        var sc = 2, c = document.createElement('canvas');
-        c.width = w * sc; c.height = h * sc;
-        var ctx = c.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        res({ url: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height });
-      };
-      img.onerror = function () { rej(new Error('render failed')); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    });
-  }
+function bootProfile(){
+  if(!sess||!sess.user)return Promise.reject(new Error('لازم تدخل تاني.'));
+  return rest('staff?select=id,employee_code,full_name,role,station_id,must_change_password,stations(name,code)&id=eq.'+sess.user.id)
+  .then(function(rows){
+    if(!rows||!rows.length)throw new Error('مفيش ملف موظف للكود ده. راجع الإدارة.');
+    ME=rows[0];
+    return loadTypes();
+  }).then(function(){home();});
+}
 
-  function jpegPdf(dataUrl, pxW, pxH) {
-    var bin = atob(dataUrl.split(',')[1]), n = bin.length;
-    var PW = 595.28, PH = 841.89, M = 8 * 72 / 25.4;
-    var maxW = PW - 2 * M, maxH = PH - 2 * M;
-    var w = maxW, h = w * pxH / pxW;
-    if (h > maxH) { h = maxH; w = h * pxW / pxH; }
-    var x = (PW - w) / 2, y = PH - M - h;
-    var enc = new TextEncoder(), parts = [], off = 0, offs = {};
-    function ps(s) { var b = enc.encode(s); parts.push(b); off += b.length; }
-    function pb(b) { parts.push(b); off += b.length; }
-    function obj(num, dict, stream) {
-      offs[num] = off;
-      ps(num + ' 0 obj\n' + dict + '\n');
-      if (stream) { ps('stream\n'); pb(stream); ps('\nendstream\n'); }
-      ps('endobj\n');
-    }
-    ps('%PDF-1.4\n');
-    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
-    var content = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im0 Do Q';
-    obj(4, '<< /Length ' + content.length + ' >>', enc.encode(content));
-    offs[5] = off;
-    ps('5 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + pxW + ' /Height ' + pxH +
-      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + n + ' >>\nstream\n');
-    var bytes = new Uint8Array(n);
-    for (var i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
-    pb(bytes);
-    ps('\nendstream\nendobj\n');
-    var xrefOff = off, total = 6;
-    var xref = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
-    for (var k = 1; k < total; k++) xref += ('0000000000' + offs[k]).slice(-10) + ' 00000 n \n';
-    ps(xref);
-    ps('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xrefOff + '\n%%EOF\n');
-    var size = 0;
-    for (var q = 0; q < parts.length; q++) size += parts[q].length;
-    var out = new Uint8Array(size), o = 0;
-    for (var p = 0; p < parts.length; p++) { out.set(parts[p], o); o += parts[p].length; }
-    return new Blob([out], { type: 'application/pdf' });
-  }
+function forceChange(){
+  screen('<div class=lgwrap><div class=lgcard>'+
+    (badge()?'<img class=lgmark src="'+badge()+'" alt="">':'')+
+    '<h2>اختار باسورد قوي</h2>'+
+    '<div class=lghint style="margin:0 0 10px">الباسورد اللي دخلت بيه مؤقت. لازم تغيّره قبل ما تكمل.</div>'+
+    '<div class=lglab>الباسورد الجديد</div>'+
+    '<input id=nc-p type=password autocomplete=new-password>'+
+    '<div id=nc-list>'+pwList('')+'</div>'+
+    '<div class=lglab>تأكيد الباسورد</div>'+
+    '<input id=nc-p2 type=password autocomplete=new-password>'+
+    '<button id=nc-go type=button>حفظ الباسورد</button>'+
+    '<div class=lgerr id=nc-e></div>'+
+  '</div></div>');
+  document.getElementById('nc-p').oninput=function(){document.getElementById('nc-list').innerHTML=pwList(this.value);};
+  document.getElementById('nc-go').onclick=function(){
+    var p=document.getElementById('nc-p').value,p2=document.getElementById('nc-p2').value;
+    var e=document.getElementById('nc-e');
+    if(!pwOk(p)){e.textContent='الباسورد مش مكتمل الشروط اللي تحت.';return;}
+    if(p!==p2){e.textContent='التأكيد مش زي الباسورد.';return;}
+    var b=this;b.disabled=true;b.textContent='بيحفظ…';
+    api('/auth/v1/user',{method:'PUT',body:{password:p}})
+    .then(function(){return rpc('clear_password_flag',{});})
+    .then(function(){ME.must_change_password=false;toast('الباسورد اتغيّر');home();})
+    .catch(function(er){b.disabled=false;b.textContent='حفظ الباسورد';e.textContent=msgFor(er);});
+  };
+}
 
-  function toast(t) {
-    var d = document.createElement('div');
-    d.className = 'toast no';
-    d.textContent = t;
-    document.body.appendChild(d);
-    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2600);
-  }
+function signOut(){
+  api('/auth/v1/logout',{method:'POST'}).catch(function(){}).then(function(){
+    saveSess(null);ME=null;ROWS=[];CUR=null;login();
+  });
+}
 
-  function sendPdf(btn) {
-    var label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'جاري التحضير…';
-    sheetImage().then(function (im) {
-      var blob = jpegPdf(im.url, im.w, im.h);
-      var fname = (R[cur] ? R[cur].t : 'تقرير') + '.pdf';
-      var file = null;
-      try { file = new File([blob], fname, { type: 'application/pdf' }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: fname }).catch(function () {});
-      } else {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fname;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-        toast('الملف اتحفظ في التنزيلات');
+function todayStr(){var d=new Date(),m=('0'+(d.getMonth()+1)).slice(-2),x=('0'+d.getDate()).slice(-2);
+  return d.getFullYear()+'-'+m+'-'+x;}
+
+function loadRows(){
+  return rest('reports?select=id,type_key,station_id,author_id,report_date,status,submitted_at,approved_at,payload,author:staff!author_id(full_name),approver:staff!approved_by(full_name),stations(name)&order=report_date.desc,created_at.desc&limit=200')
+  .then(function(r){ROWS=r||[];});
+}
+function typeOf(k){for(var i=0;i<TYPES.length;i++)if(TYPES[i].key===k)return TYPES[i];return {key:k,title:k,emoji:''};}
+function rowById(id){for(var i=0;i<ROWS.length;i++)if(ROWS[i].id===id)return ROWS[i];return null;}
+
+function home(){
+  CUR=null;
+  if(!ME){login();return;}
+  if(ME.must_change_password){forceChange();return;}
+  var st=ME.stations?ME.stations.name:'';
+  screen('<div class=bar><h1>تقارير المحطة</h1><button id=out>خروج</button></div>'+
+    '<div class=hello>أهلاً يا '+esc(ME.full_name)+' · '+esc(ROLE[ME.role]||ME.role)+(st?' · '+esc(st):'')+'</div>'+
+    '<div id=hm><div class=hello>لحظة…</div></div>');
+  document.getElementById('out').onclick=signOut;
+  loadRows().then(renderHome).catch(function(e){
+    document.getElementById('hm').innerHTML='<div class=hello>مش عارف أحمّل التقارير: '+esc(msgFor(e))+'</div>';});
+}
+
+function renderHome(){
+  var hm=document.getElementById('hm');if(!hm)return;
+  var canWrite=!!WRITERS[ME.role],canApprove=!!APPROVERS[ME.role],site=!canWrite&&!canApprove;
+  var t=todayStr(),h='';
+  if(canWrite){
+    h+='<div class=tiles>';
+    for(var i=0;i<TYPES.length;i++){
+      var ty=TYPES[i],row=null;
+      for(var j=0;j<ROWS.length;j++){
+        var r=ROWS[j];
+        if(r.type_key===ty.key&&r.report_date===t&&r.author_id===ME.id&&r.station_id===ME.station_id){row=r;break;}
       }
-    }).catch(function () {
-      toast('مش عارف أعمل الـ PDF، جرّب تاني');
-    }).then(function () {
-      btn.disabled = false;
-      btn.textContent = label;
+      h+='<a class=tile href="#" data-type="'+ty.key+'"><i>'+esc(ty.emoji||'')+'</i>'+
+         '<span class=tt>'+esc(ty.title)+'</span>'+
+         (row?'<span class="chip c-'+row.status+'">'+STL[row.status]+'</span>':'')+'</a>';
+    }
+    h+='</div>';
+  }
+  var pend=ROWS.filter(function(r){return r.status==='submitted';});
+  if(pend.length&&(canApprove||site)){
+    h+='<div class=sec>'+(canApprove?'في انتظار اعتمادك':'في انتظار الاعتماد')+'</div><div class=rlist>';
+    pend.slice(0,30).forEach(function(r){h+=rowHtml(r);});
+    h+='</div>';
+  }
+  var rest_=ROWS.filter(function(r){return r.status!=='submitted';}).slice(0,40);
+  h+='<div class=sec>'+(canWrite?'تقارير محطتك':'كل التقارير')+'</div><div class=rlist>';
+  if(!rest_.length)h+='<div class=empty>مفيش تقارير لسه.</div>';
+  rest_.forEach(function(r){h+=rowHtml(r);});
+  h+='</div>';
+  hm.innerHTML=h;
+  var tl=hm.querySelectorAll('.tile');
+  for(var k=0;k<tl.length;k++){tl[k].onclick=function(e){e.preventDefault();openToday(this.getAttribute('data-type'));};}
+  var rr=hm.querySelectorAll('.rr');
+  for(var m=0;m<rr.length;m++){rr[m].onclick=function(){openRow(this.getAttribute('data-id'));};}
+}
+
+function rowHtml(r){
+  var t=typeOf(r.type_key);
+  return '<div class=rr data-id="'+r.id+'"><div class=rt><b>'+esc(t.emoji||'')+' '+esc(t.title)+'</b>'+
+    '<span class=rm>'+esc(r.report_date)+(r.stations&&r.stations.name?' · '+esc(r.stations.name):'')+
+    (r.author&&r.author.full_name?' · '+esc(r.author.full_name):'')+'</span></div>'+
+    '<span class="chip c-'+r.status+'">'+STL[r.status]+'</span></div>';
+}
+
+function openToday(key){
+  var t=todayStr(),found=null,i;
+  for(i=0;i<ROWS.length;i++){var r=ROWS[i];
+    if(r.type_key===key&&r.report_date===t&&r.author_id===ME.id&&r.station_id===ME.station_id){found=r;break;}}
+  if(found)return openRow(found.id);
+  rest('reports',{method:'POST',prefer:'return=representation',
+    body:{type_key:key,station_id:ME.station_id,author_id:ME.id,payload:{}}})
+  .then(function(rows){ROWS.unshift(rows[0]);openRow(rows[0].id);})
+  .catch(function(e){toast(msgFor(e));});
+}
+
+function openRow(id){
+  var row=rowById(id);
+  if(!row){
+    rest('reports?select=id,type_key,station_id,author_id,report_date,status,payload,author:staff!author_id(full_name),approver:staff!approved_by(full_name),stations(name)&id=eq.'+id)
+    .then(function(rows){if(rows&&rows[0]){ROWS.unshift(rows[0]);openRow(id);}else{home();}})
+    .catch(function(e){toast(msgFor(e));home();});
+    return;
+  }
+  var idx=parseInt(String(row.type_key).slice(1),10)-1;
+  if(!(idx>=0&&idx<9))idx=0;
+  try{localStorage.setItem('rep'+idx,JSON.stringify(row.payload||{}));}catch(e){}
+  CUR=row;
+  hisOpen(idx);
+  afterSheet(row,idx);
+}
+
+function flush(row,idx){
+  var payload={};
+  try{payload=JSON.parse(localStorage.getItem('rep'+idx)||'{}');}catch(e){}
+  row.payload=payload;
+  return rest('reports?id=eq.'+row.id,{method:'PATCH',body:{payload:payload}})
+  .catch(function(e){toast('مش عارف يحفظ: '+msgFor(e));});
+}
+
+function afterSheet(row,idx){
+  var sh=document.getElementById('sh');if(!sh)return;
+  var editable=!!WRITERS[ME.role]&&row.author_id===ME.id&&row.status==='draft';
+  if(!editable){
+    var f=sh.querySelectorAll('input,textarea');
+    for(var i=0;i<f.length;i++)f[i].readOnly=true;
+  }
+  var sg=sh.querySelectorAll('.sg .f input');
+  if(sg.length>=2){
+    if(row.author&&row.author.full_name)sg[0].value=row.author.full_name;
+    if(row.approver&&row.approver.full_name)sg[1].value=row.approver.full_name;
+  }
+  if(editable){
+    sh.addEventListener('input',function(){
+      clearTimeout(SAVE_T);
+      SAVE_T=setTimeout(function(){flush(row,idx);},500);
     });
   }
+  var bar=document.createElement('div');
+  bar.className='wfbar';
+  var h='<span class="chip c-'+row.status+'">'+STL[row.status]+'</span>';
+  if(row.author&&row.author.full_name)h+='<span class=wfm>إعداد: '+esc(row.author.full_name)+'</span>';
+  if(row.approver&&row.approver.full_name)h+='<span class=wfm>اعتماد: '+esc(row.approver.full_name)+'</span>';
+  h+='<span class=wfb>';
+  if(editable)h+='<button id=wf-sub type=button>إعداد التقرير</button>';
+  if(row.status==='submitted'&&APPROVERS[ME.role])
+    h+='<button id=wf-app type=button>اعتماد التقرير</button><button id=wf-ret type=button class=ghost>إرجاع</button>';
+  h+='</span>';
+  bar.innerHTML=h;
+  var top=document.querySelector('.bar');
+  if(top&&top.parentNode)top.parentNode.insertBefore(bar,top.nextSibling);
+  var back=top?top.querySelector('button'):null;
+  if(back&&editable)back.addEventListener('click',function(){flush(row,idx);});
+  if(document.getElementById('wf-sub'))document.getElementById('wf-sub').onclick=function(){
+    var b=this;b.disabled=true;b.textContent='بيقدّم…';
+    flush(row,idx).then(function(){return rpc('submit_report',{p_id:row.id});})
+    .then(function(){toast('التقرير اتقدّم للاعتماد');return loadRows();})
+    .then(function(){openRow(row.id);})
+    .catch(function(e){b.disabled=false;b.textContent='إعداد التقرير';toast(msgFor(e));});
+  };
+  if(document.getElementById('wf-app'))document.getElementById('wf-app').onclick=function(){
+    var b=this;b.disabled=true;b.textContent='بيعتمد…';
+    rpc('approve_report',{p_id:row.id})
+    .then(function(){toast('التقرير اتاعتمد');return loadRows();})
+    .then(function(){openRow(row.id);})
+    .catch(function(e){b.disabled=false;b.textContent='اعتماد التقرير';toast(msgFor(e));});
+  };
+  if(document.getElementById('wf-ret'))document.getElementById('wf-ret').onclick=function(){
+    var note=prompt('سبب الإرجاع للمهندس؟')||'';
+    rpc('return_report',{p_id:row.id,p_note:note})
+    .then(function(){toast('التقرير رجع للمهندس');return loadRows();})
+    .then(function(){openRow(row.id);})
+    .catch(function(e){toast(msgFor(e));});
+  };
+}
 
-  /* ---------- boot: his tiles only after sign-in ---------- */
-  window.home = home;
-  window.openR = openR;
-  if (!me()) login(); else home();
+function boot(){
+  if(sess&&sess.user){
+    bootProfile().catch(function(e){
+      if(/jwt|token|session|لازم تدخل/i.test(String(e.message||''))){saveSess(null);login();}
+      else{login(msgFor(e));}
+    });
+  }else login();
+}
+
+try{document.getElementById('app').innerHTML='';}catch(e){}
+window.home=home;
+boot();
 })();
 
 </script></body></html>
